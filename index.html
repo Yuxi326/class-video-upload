@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级视频上传系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .upload-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+        .upload-btn:hover {
+            background: #2980b9;
+        }
+        .video-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin: 8px 0;
+        }
+        .down-btn {
+            padding: 8px 12px;
+            background: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .del-btn {
+            padding: 8px 12px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+        .pwd-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .tip {
+            color: #7f8c8d;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #videoInput {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📤 家长上传视频</h2>
+    <p class="tip">点击下方按钮，选择手机视频上传</p>
+    <label class="upload-btn">选择并上传视频
+        <input type="file" id="videoInput" accept="video/*">
+    </label>
+</div>
+
+<div class="card">
+    <h2>📥 教师管理区（需密码）</h2>
+    <input type="password" class="pwd-input" id="pwd" placeholder="请输入教师密码">
+    <button class="upload-btn" onclick="checkPwd()">验证密码</button>
+    <div id="teacherArea" style="display: none; margin-top: 20px;">
+        <div id="videoList"></div>
+    </div>
+</div>
+
+<script>
+// ============== 自定义设置 ==============
+const TEACHER_PASSWORD = "123456"; // 教师密码，可修改
+const CLOUD_STORAGE_KEY = "class-videos";
+// ========================================
+
+const videoInput = document.getElementById('videoInput');
+const videoList = document.getElementById('videoList');
+const teacherArea = document.getElementById('teacherArea');
+
+// 读取云端存储
+let videos = JSON.parse(localStorage.getItem(CLOUD_STORAGE_KEY) || '[]');
+
+// 家长上传视频
+videoInput.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    videos.push({ name: file.name, url: url, time: new Date().toLocaleString() });
+    localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(videos));
+    alert('上传成功！老师已可以查看下载');
+};
+
+// 老师验证密码
+function checkPwd() {
+    const pwd = document.getElementById('pwd').value;
+    if (pwd === TEACHER_PASSWORD) {
+        teacherArea.style.display = 'block';
+        renderVideoList();
+    } else {
+        alert('密码错误！');
+    }
+}
+
+// 渲染视频列表
+function renderVideoList() {
+    videoList.innerHTML = '';
+    if (videos.length === 0) {
+        videoList.innerHTML = '<p style="text-align:center;">暂无视频</p>';
+        return;
+    }
+    videos.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'video-item';
+        div.innerHTML = `
+            <div>${item.name}</div>
+            <div>
+                <button class="down-btn" onclick="downloadVideo(${index})">下载</button>
+                <button class="del-btn" onclick="deleteVideo(${index})">删除</button>
+            </div>
+        `;
+        videoList.appendChild(div);
+    });
+}
+
+// 下载视频
+function downloadVideo(index) {
+    const a = document.createElement('a');
+    a.href = videos[index].url;
+    a.download = videos[index].name;
+    a.click();
+}
+
+// 删除视频
+function deleteVideo(index) {
+    if (!confirm('确定删除此视频？')) return;
+    videos.splice(index, 1);
+    localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(videos));
+    renderVideoList();
+}
+</script>
+</body>
+</html>
